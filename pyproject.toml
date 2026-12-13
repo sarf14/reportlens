@@ -17,6 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 local = ["sentence-transformers>=3.0"]
+ui = ["streamlit>=1.36"]
 dev = ["pytest>=8", "reportlab>=4", "httpx>=0.27"]
 
 [tool.pytest.ini_options]

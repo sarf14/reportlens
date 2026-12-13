@@ -49,6 +49,31 @@ def test_split_text_respects_limit():
     assert len(parts) > 3 and all(len(p.split()) <= 450 for p in parts)
 
 
+def test_reranker_receives_metadata_prefixed_text(data_dir):
+    # Regression: the reranker must see the company/year prefix (not raw chunk.text),
+    # or it cannot tell near-identical table chunks from different companies apart.
+    index = HybridIndex(_build(data_dir), HashingEmbedder())
+    captured: list[str] = []
+
+    class Stub:
+        def score(self, query, texts):
+            captured.extend(texts)
+            return list(range(len(texts)))
+
+    index.search("total borrowings", company="Acme", reranker=Stub())
+    assert captured and all("Acme Motors" in t and "FY202" in t for t in captured)
+
+
+def test_search_mode_isolates_retrievers(data_dir):
+    index = HybridIndex(_build(data_dir), HashingEmbedder())
+    for mode in ("dense", "bm25"):
+        hits = index.search("total borrowings", k=3, mode=mode)
+        assert hits, f"no hits in mode={mode}"
+        assert all(h.sources == [mode] for h in hits)
+    hits = index.search("total borrowings", k=3, mode="hybrid")
+    assert hits and any(set(h.sources) == {"dense", "bm25"} for h in hits)
+
+
 def test_table_to_markdown_pads_ragged_rows():
     md = table_to_markdown([["A", "B", "C"], ["1", None], [None, None, None]])
     assert md.splitlines()[2] == "| 1 |  |  |"

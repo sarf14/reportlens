@@ -87,7 +87,10 @@ class HybridIndex:
         reranker: Reranker | None = None,
         pool: int = 40,
         rrf_k: int = 60,
+        mode: str = "hybrid",
     ) -> list[Hit]:
+        """mode: "hybrid" (dense + BM25 via RRF, the default), "dense" or "bm25".
+        The single-retriever modes exist mainly for the retrieval ablation in evals/."""
         mask = self._allowed(company, fiscal_year)
         if not mask.any():
             return []
@@ -101,16 +104,21 @@ class HybridIndex:
         bm[~mask] = -np.inf
         bm_order = [int(i) for i in np.argsort(-bm) if np.isfinite(bm[i]) and bm[i] > 0][:pool]
 
+        rankings = {"dense": dense_rank, "bm25": bm_order}
+        use = {"dense": ["dense"], "bm25": ["bm25"]}.get(mode, ["dense", "bm25"])
         fused: dict[int, float] = {}
         sources: dict[int, list[str]] = {}
-        for name, ranking in (("dense", dense_rank), ("bm25", bm_order)):
+        for name in use:
+            ranking = rankings[name]
             for r, i in enumerate(ranking):
                 fused[i] = fused.get(i, 0.0) + 1.0 / (rrf_k + r + 1)
                 sources.setdefault(i, []).append(name)
         ranked = sorted(fused, key=fused.get, reverse=True)[:pool]
 
         if reranker and ranked:
-            scores = reranker.score(query, [self.chunks[i].text for i in ranked])
+            # Rerank the metadata-prefixed text (same as dense/BM25 see), so the cross-encoder
+            # can tell otherwise near-identical table chunks apart by company and year.
+            scores = reranker.score(query, [self._doc_text(self.chunks[i]) for i in ranked])
             order = sorted(zip(ranked, scores), key=lambda t: t[1], reverse=True)
             return [Hit(chunk=self.chunks[i], score=float(s), sources=sources[i]) for i, s in order[:k]]
         return [Hit(chunk=self.chunks[i], score=fused[i], sources=sources[i]) for i in ranked[:k]]

@@ -1,0 +1,101 @@
+{
+  "n_queries": 48,
+  "n_chunks": 48,
+  "configs": {
+    "bm25": {
+      "overall": {
+        "recall@1": 0.458,
+        "recall@3": 0.625,
+        "recall@5": 0.625,
+        "mrr": 0.538,
+        "ndcg@5": 0.561
+      },
+      "exact": {
+        "recall@1": 0.75,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "mrr": 0.875,
+        "ndcg@5": 0.908
+      },
+      "semantic": {
+        "recall@1": 0.167,
+        "recall@3": 0.25,
+        "recall@5": 0.25,
+        "mrr": 0.201,
+        "ndcg@5": 0.214
+      }
+    },
+    "dense": {
+      "overall": {
+        "recall@1": 0.646,
+        "recall@3": 0.812,
+        "recall@5": 0.812,
+        "mrr": 0.715,
+        "ndcg@5": 0.74
+      },
+      "exact": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0,
+        "ndcg@5": 1.0
+      },
+      "semantic": {
+        "recall@1": 0.292,
+        "recall@3": 0.625,
+        "recall@5": 0.625,
+        "mrr": 0.431,
+        "ndcg@5": 0.48
+      }
+    },
+    "hybrid": {
+      "overall": {
+        "recall@1": 0.521,
+        "recall@3": 0.688,
+        "recall@5": 0.833,
+        "mrr": 0.613,
+        "ndcg@5": 0.667
+      },
+      "exact": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0,
+        "ndcg@5": 1.0
+      },
+      "semantic": {
+        "recall@1": 0.042,
+        "recall@3": 0.375,
+        "recall@5": 0.667,
+        "mrr": 0.226,
+        "ndcg@5": 0.334
+      }
+    },
+    "hybrid+rerank": {
+      "overall": {
+        "recall@1": 0.479,
+        "recall@3": 0.854,
+        "recall@5": 0.958,
+        "mrr": 0.687,
+        "ndcg@5": 0.756
+      },
+      "exact": {
+        "recall@1": 0.75,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "mrr": 0.875,
+        "ndcg@5": 0.908
+      },
+      "semantic": {
+        "recall@1": 0.208,
+        "recall@3": 0.708,
+        "recall@5": 0.917,
+        "mrr": 0.499,
+        "ndcg@5": 0.604
+      }
+    }
+  },
+  "embedder": "local:BAAI/bge-small-en-v1.5",
+  "reranker": "BAAI/bge-reranker-base",
+  "elapsed_s": 290.0
+}

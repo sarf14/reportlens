@@ -1,5 +1,9 @@
 # ReportLens
 
+[![CI](https://github.com/sarf14/reportlens/actions/workflows/ci.yml/badge.svg)](https://github.com/sarf14/reportlens/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 **Ask questions about Indian listed companies and get answers cited to the exact page of their annual reports.**
 
 > *"How did Tata Motors' total borrowings change from FY2023 to FY2025, and what did management say about it?"*
@@ -48,11 +52,23 @@ flowchart LR
 | Hallucinated figures and citations | Structured output (Pydantic) plus a deterministic verifier; unsupported claims trigger a revision and are reported |
 | "Works on my demo" | Eval harness over a golden question set: numeric accuracy, citation hit rate, faithfulness, abstention |
 
+## Try it in 30 seconds (no API key, no downloads)
+
+```bash
+pip install -e ".[dev]"
+python scripts/demo.py --embedder hashing:512
+```
+
+This generates synthetic annual-report PDFs, runs the real ingest pipeline (table
+extraction → chunking → hybrid index), and demonstrates table-aware retrieval with
+page citations, the safe calculator, and the deterministic verifier catching an
+unsourced number — the whole system end to end except the LLM narration.
+
 ## Quickstart
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[local,dev]"
+pip install -e ".[local,ui,dev]"
 cp .env.example .env          # add your LLM_API_KEY (DeepSeek, OpenAI, or any OpenAI-compatible API)
 set -a && source .env && set +a
 ```
@@ -62,6 +78,8 @@ set -a && source .env && set +a
 ```bash
 cp data/manifest.example.csv data/manifest.csv   # one row per PDF: file,company,fiscal_year,doc_type
 ```
+
+See [`data/README.md`](data/README.md) for the full data setup (PDFs stay local and gitignored; only the manifest template is committed).
 
 **2. Build the index**
 
@@ -74,11 +92,66 @@ python -m reportlens.ingest.build_index
 ```bash
 python -m reportlens.cli "Compare Infosys and TCS operating margins in FY2025"
 uvicorn reportlens.api:app --reload        # POST /ask  {"question": "...", "include_trace": true}
+streamlit run app.py                       # web UI: Search explorer (no key) + agent Ask tab
 ```
+
+The Streamlit app has a **Search** tab (the live hybrid retriever — ranked chunks
+with page citations, fusion scores and which retriever found each one; works with
+no API key against the built-in demo corpus) and an **Ask** tab that runs the full
+agent once `LLM_API_KEY` is set.
 
 **Docker**: build the index first, then `docker build -t reportlens . && docker run -p 8000:8000 --env-file .env reportlens`.
 
 ## Evaluation
+
+### Retrieval ablation (offline, reproducible)
+
+The question that justifies the whole retrieval design — *is hybrid + reranking
+actually worth it over plain vector search?* — is answered with a self-contained,
+deterministic benchmark. [`evals/corpus.py`](evals/corpus.py) builds a labeled
+synthetic corpus (4 companies × 3 years, 48 chunks) with a query set where every
+query has exactly one correct chunk. Half the queries use source tokens (favouring
+BM25); half are paraphrases whose words never appear in the target (favouring dense
+embeddings). [`evals/retrieval_eval.py`](evals/retrieval_eval.py) scores each stage
+against ground truth — no LLM, no network after the one-time model download.
+
+```bash
+python evals/retrieval_eval.py                      # real BGE embeddings + cross-encoder reranker
+EMBEDDER=hashing:512 python evals/retrieval_eval.py  # instant smoke run, no download
+```
+
+**Results** (48 queries over 48 chunks; `bge-small-en-v1.5` embeddings, `bge-reranker-base`):
+
+| Configuration | Recall@1 | Recall@3 | Recall@5 | MRR | nDCG@5 |
+|---|---|---|---|---|---|
+| bm25 | 0.458 | 0.625 | 0.625 | 0.538 | 0.561 |
+| dense | 0.646 | 0.812 | 0.812 | 0.715 | 0.740 |
+| hybrid | 0.521 | 0.688 | 0.833 | 0.613 | 0.667 |
+| **hybrid + rerank** | 0.479 | **0.854** | **0.958** | 0.687 | **0.756** |
+
+Recall@5 on the paraphrased ("semantic") queries, which is where retrieval quality
+really shows:
+
+| | bm25 | dense | hybrid | hybrid + rerank |
+|---|---|---|---|---|
+| Semantic Recall@5 | 0.250 | 0.625 | 0.667 | **0.917** |
+
+Each stage earns its place: BM25 alone gets every exact-token lookup but only a
+quarter of the paraphrases; dense embeddings close most of that gap; hybrid fusion
+lifts Recall@5 further; and the cross-encoder reranker takes semantic Recall@5 from
+0.67 to **0.92** and posts the best nDCG@5 overall. (Dense alone keeps a slight edge
+on Recall@1/MRR — the reranker optimises the top-5 ordering, not just the first hit.)
+
+> Building this ablation immediately caught a real bug: the reranker was scoring raw
+> chunk text without the company/year prefix the other retrievers use, so it couldn't
+> tell near-identical table chunks apart. Fixing it moved semantic Recall@5 from 0.33
+> to 0.92 — which is the point of having an eval.
+
+The breakdown by query kind shows *why*: BM25 nails exact-token lookups but misses
+paraphrases; dense embeddings do the opposite; hybrid fusion keeps both strengths,
+and the cross-encoder reranker sharpens the top-ranked result (MRR / nDCG).
+
+### End-to-end agent eval (needs an LLM)
 
 ```bash
 cp evals/golden.example.jsonl evals/golden.jsonl   # write ~50 questions with answers you checked by hand
@@ -94,15 +167,13 @@ Question types: single lookups, multi-year changes, cross-company comparisons, q
 | Faithfulness | 1 − unsupported claims ÷ claims, from the verifier |
 | Abstention | Unanswerable questions correctly declined |
 
-**Results:** _to be filled after the first eval run (dataset, model, numbers, and an ablation: dense-only vs hybrid vs hybrid + reranker)._
-
 ## Tests
 
 ```bash
 pytest -q     # 11 tests: table extraction, hybrid search + filters, calculator safety, agent loop with a scripted LLM, verifier retry, eval scoring
 ```
 
-Tests build synthetic annual-report PDFs with reportlab and use a hashing embedder, so they run offline in about a second.
+Tests build synthetic annual-report PDFs with reportlab and use a hashing embedder, so they run offline in about a second. CI runs them on Python 3.10–3.12 plus an offline smoke run of the retrieval ablation.
 
 ## Project layout
 
@@ -114,13 +185,17 @@ reportlens/
   agent.py     LangGraph graph: research → tools → answer → verify
   verify.py    citation and number checks
   api.py, cli.py, factory.py, config.py, schemas.py
-evals/         run_evals.py, golden.example.jsonl
+app.py         Streamlit UI (Search explorer + agent Ask tab)
+scripts/       demo.py (zero-setup offline walkthrough)
+evals/         corpus.py (labeled synthetic corpus), retrieval_eval.py (ablation), run_evals.py (end-to-end)
 tests/
 ```
 
 ## Roadmap
 
-- [ ] Golden set of 50 questions over 3 companies × 3 years, with published eval results and ablations
-- [ ] Streamlit UI with clickable citations that open the PDF page
+- [x] Offline, reproducible retrieval ablation (BM25 vs dense vs hybrid vs + reranker) on a labeled synthetic corpus
+- [x] Streamlit UI with a retrieval explorer and an agent Ask tab
+- [ ] Golden set of 50 questions over 3 companies × 3 years, with published end-to-end eval results
+- [ ] Clickable citations that open the PDF at the cited page
 - [ ] Expose `search_reports` as an MCP server so Claude or Cursor can query the reports
 - [ ] Earnings-call transcripts and quarter-level questions
