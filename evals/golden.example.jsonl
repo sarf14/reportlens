@@ -1,0 +1,5 @@
+{"id": "lookup-1", "type": "lookup", "question": "What was <Company>'s revenue from operations in FY2025?", "expected_numbers": [0], "expected_pages": {"<Company>|FY2025": [0]}, "tolerance": 0.005}
+{"id": "multi-year-1", "type": "multi_year", "question": "How did <Company>'s net profit change from FY2023 to FY2025, in percent?", "expected_numbers": [0], "tolerance": 0.01}
+{"id": "compare-1", "type": "comparison", "question": "Which had the higher operating margin in FY2025, <Company A> or <Company B>?", "expected_numbers": [0, 0], "tolerance": 0.01}
+{"id": "qual-1", "type": "qualitative", "question": "What reasons did <Company>'s management give for the change in margins in FY2025?", "expected_pages": {"<Company>|FY2025": [0]}}
+{"id": "unans-1", "type": "unanswerable", "question": "What will <Company>'s revenue be in FY2030?"}
