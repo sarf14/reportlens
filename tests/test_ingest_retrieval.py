@@ -43,6 +43,19 @@ def test_index_roundtrip(data_dir, tmp_path):
     assert loaded.companies() == {"Acme Motors": ["FY2024", "FY2025"], "Zenith Bank": ["FY2024", "FY2025"]}
 
 
+def test_index_roundtrip_preserves_unicode(tmp_path):
+    # Regression: annual reports are full of non-latin-1 characters (e.g. the rupee sign);
+    # persistence must force utf-8 or it crashes on Windows (cp1252) when saving chunks.jsonl.
+    from reportlens.schemas import Chunk
+
+    chunks = [Chunk(chunk_id="u1", company="Acme Motors", fiscal_year="FY2025", doc_type="annual_report",
+                    source_file="x.pdf", page=1, kind="table", section="",
+                    text="Total borrowings ₹1,420 crore — down 23% from ₹1,850 crore")]
+    HybridIndex(chunks, HashingEmbedder()).save(tmp_path / "idx")
+    loaded = HybridIndex.load(tmp_path / "idx", HashingEmbedder())
+    assert loaded.chunks[0].text == chunks[0].text and "₹" in loaded.chunks[0].text
+
+
 def test_split_text_respects_limit():
     text = "\n\n".join(f"Paragraph {i} " + "word " * 120 for i in range(10))
     parts = split_text(text, max_words=300, overlap_words=30)

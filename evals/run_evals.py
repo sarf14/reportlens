@@ -69,7 +69,7 @@ def main() -> int:
     ap.add_argument("golden")
     ap.add_argument("--out", default="evals/results.json")
     args = ap.parse_args()
-    cases = [json.loads(l) for l in Path(args.golden).read_text().splitlines() if l.strip()]
+    cases = [json.loads(l) for l in Path(args.golden).read_text(encoding="utf-8").splitlines() if l.strip()]
     agent, _ = make_agent()
     rows = []
     for case in cases:

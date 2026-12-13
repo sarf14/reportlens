@@ -60,12 +60,14 @@ class HybridIndex:
         d = Path(index_dir)
         d.mkdir(parents=True, exist_ok=True)
         np.save(d / "vectors.npy", self.vectors)
-        (d / "chunks.jsonl").write_text("\n".join(c.model_dump_json() for c in self.chunks))
+        # utf-8 explicitly: report text is full of non-latin-1 characters (e.g. the rupee sign),
+        # and Windows would otherwise default to cp1252 and fail to encode them.
+        (d / "chunks.jsonl").write_text("\n".join(c.model_dump_json() for c in self.chunks), encoding="utf-8")
 
     @classmethod
     def load(cls, index_dir: str | Path, embedder: Embedder) -> "HybridIndex":
         d = Path(index_dir)
-        chunks = [Chunk.model_validate_json(line) for line in (d / "chunks.jsonl").read_text().splitlines() if line]
+        chunks = [Chunk.model_validate_json(line) for line in (d / "chunks.jsonl").read_text(encoding="utf-8").splitlines() if line]
         return cls(chunks, embedder, np.load(d / "vectors.npy"))
 
     # --- search ------------------------------------------------------------------------------
