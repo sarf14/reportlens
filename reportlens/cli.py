@@ -8,6 +8,10 @@ from reportlens.factory import make_agent
 
 
 def main() -> int:
+    # Report text contains non-latin-1 characters (e.g. the rupee sign); the Windows console
+    # defaults to cp1252 and would crash on print(). Force UTF-8 output where supported.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) < 2:
         print(__doc__)
         return 1
