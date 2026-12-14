@@ -26,6 +26,14 @@ from reportlens.retrieval.index import CrossEncoderReranker, HybridIndex
 
 st.set_page_config(page_title="ReportLens", page_icon="📊", layout="wide")
 
+# On Streamlit Community Cloud, LLM credentials are set as app secrets; surface them as env vars
+# so config.get_settings() (which reads os.environ) picks them up and the Ask tab works.
+try:
+    for _k, _v in st.secrets.items():
+        os.environ.setdefault(_k, str(_v))
+except Exception:
+    pass
+
 
 @st.cache_resource(show_spinner="Loading index…")
 def load_index(source: str, embedder_spec: str, index_dir: str) -> HybridIndex:
