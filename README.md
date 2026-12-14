@@ -14,6 +14,26 @@
 ReportLens is an agentic RAG system. A LangGraph agent splits the question into per-company,
 per-year searches, retrieves from a hybrid index built from the reports (tables parsed separately as markdown), does every calculation with a calculator tool rather than in its head, and writes a structured, cited answer. A deterministic verifier then checks that every number in the answer appears in a cited page or a calculation, and sends the answer back for revision if it does not.
 
+### A real example (actual Infosys annual reports)
+
+Run locally over Infosys' real FY2024 and FY2025 filings:
+
+```text
+$ python -m reportlens.cli "How did Infosys' revenue from operations change from FY2024 to FY2025 in percent?"
+
+Infosys' revenue from operations rose from ₹153,670 crore in FY2024 to ₹162,990 crore in
+FY2025, an increase of ~6.06%.
+  [1] FY2024: ₹153,670 crore   (Infosys FY2024 annual report, p.273)
+  [2] FY2025: ₹162,990 crore   (Infosys FY2025 annual report, p.277)
+  calc: (162990-153670)/153670*100 = 6.064944
+  confidence: high
+```
+
+Both figures match Infosys' filings and the page citations are real; every number was verified
+against a cited source or the calculator before the answer was returned. Annual-report PDFs are
+copyrighted, so they are not included in this repo — the public demo runs on a synthetic corpus,
+but the pipeline is identical.
+
 ## Architecture
 
 ```mermaid
