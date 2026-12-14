@@ -55,7 +55,7 @@ TOOLS = [
                     "query": {"type": "string", "description": "What to look for, e.g. 'total borrowings' or 'reasons for margin decline'."},
                     "company": {"type": "string", "description": "Optional company filter (substring match)."},
                     "fiscal_year": {"type": "string", "description": "Optional, e.g. 'FY2025'."},
-                    "k": {"type": "integer", "description": "Number of results, default 6, max 10."},
+                    "k": {"type": "integer", "description": "Number of results, default 5, max 6."},
                 },
                 "required": ["query"],
             },
@@ -99,7 +99,8 @@ class State(TypedDict, total=False):
     trace: Annotated[list[dict], _append]
 
 
-def build_agent(llm: ChatModel, index: HybridIndex, reranker: Reranker | None = None, max_tool_rounds: int = 8):
+def build_agent(llm: ChatModel, index: HybridIndex, reranker: Reranker | None = None, max_tool_rounds: int = 8,
+                max_chunk_chars: int = 700):
     catalog = json.dumps(index.companies())
 
     def research(state: State) -> dict:
@@ -123,13 +124,15 @@ def build_agent(llm: ChatModel, index: HybridIndex, reranker: Reranker | None = 
             except json.JSONDecodeError:
                 args = {}
             if name == "search_reports":
-                k = max(1, min(int(args.get("k") or 6), 10))
+                k = max(1, min(int(args.get("k") or 4), 5))
                 hits = index.search(args.get("query", ""), k=k, company=args.get("company"), fiscal_year=args.get("fiscal_year"), reranker=reranker)
                 for h in hits:
                     seen[h.chunk.chunk_id] = h.chunk.model_dump()
+                # Tool results accumulate across rounds in the message history, so keep each chunk
+                # compact: a big k x long-text payload can blow small context / token-per-minute limits.
                 result: Any = [
                     {"chunk_id": h.chunk.chunk_id, "company": h.chunk.company, "fiscal_year": h.chunk.fiscal_year,
-                     "page": h.chunk.page, "kind": h.chunk.kind, "text": h.chunk.text[:2500]}
+                     "page": h.chunk.page, "kind": h.chunk.kind, "text": h.chunk.text[:max_chunk_chars]}
                     for h in hits
                 ] or {"note": "No results. Try another query or check the filters with list_documents."}
                 trace.append({"step": "search", "args": args, "hits": [(h.chunk.chunk_id, h.chunk.cite()) for h in hits]})

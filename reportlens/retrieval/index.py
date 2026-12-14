@@ -32,9 +32,11 @@ class Reranker(Protocol):
 
 class CrossEncoderReranker:
     def __init__(self, model_name: str):
+        import torch
         from sentence_transformers import CrossEncoder
 
-        self.model = CrossEncoder(model_name)
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.model = CrossEncoder(model_name, device=device)
 
     def score(self, query: str, texts: list[str]) -> list[float]:
         return [float(s) for s in self.model.predict([(query, t) for t in texts])]

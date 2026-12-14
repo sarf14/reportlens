@@ -23,9 +23,11 @@ def _normalize(x: np.ndarray) -> np.ndarray:
 
 class LocalEmbedder:
     def __init__(self, model_name: str):
+        import torch
         from sentence_transformers import SentenceTransformer  # optional heavy dependency
 
-        self.model = SentenceTransformer(model_name)
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.model = SentenceTransformer(model_name, device=device)
         self.dim = self.model.get_sentence_embedding_dimension()
         self.query_prefix = BGE_QUERY_PREFIX if "bge" in model_name.lower() else ""
 
