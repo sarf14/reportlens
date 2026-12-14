@@ -1,0 +1,11 @@
+# For Streamlit Community Cloud (share.streamlit.io), which builds from a root requirements.txt.
+# Local dev/tests use pyproject.toml instead (pip install -e ".[local,ui,dev]").
+langgraph>=0.2
+openai>=1.40
+pydantic>=2.6
+pdfplumber>=0.11
+rank-bm25>=0.2.2
+faiss-cpu>=1.8
+numpy>=1.26
+sentence-transformers>=3.0
+streamlit>=1.36

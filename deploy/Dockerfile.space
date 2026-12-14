@@ -1,0 +1,19 @@
+# Dockerfile for the Hugging Face Space (Docker SDK). Runs the Streamlit UI on the synthetic corpus.
+FROM python:3.11-slim
+
+# Non-root user, as Hugging Face Spaces expects; gives a writable HOME for model/cache/config.
+RUN useradd -m -u 1000 user
+USER user
+ENV HOME=/home/user \
+    PATH=/home/user/.local/bin:$PATH \
+    HF_HOME=/home/user/.cache/huggingface \
+    PYTHONUNBUFFERED=1
+WORKDIR /home/user/app
+
+COPY --chown=user requirements.txt .
+RUN pip install --user --no-cache-dir -r requirements.txt
+
+COPY --chown=user . .
+
+EXPOSE 7860
+CMD ["streamlit", "run", "app.py", "--server.port=7860", "--server.address=0.0.0.0", "--server.headless=true"]

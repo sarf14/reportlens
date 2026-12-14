@@ -29,12 +29,14 @@ def main() -> int:
     api = HfApi(token=args.token)
     user = api.whoami()["name"]
     repo_id = f"{user}/{args.name}"
-    api.create_repo(repo_id, repo_type="space", space_sdk="streamlit", exist_ok=True)
+    # Streamlit is run via the Docker SDK (HF no longer has a native streamlit SDK).
+    api.create_repo(repo_id, repo_type="space", space_sdk="docker", exist_ok=True)
     print(f"Space: https://huggingface.co/spaces/{repo_id}")
 
     # Renamed single files first.
     for src, dst in [("app.py", "app.py"), ("deploy/requirements.txt", "requirements.txt"),
-                     ("deploy/space_README.md", "README.md"), ("evals/corpus.py", "evals/corpus.py")]:
+                     ("deploy/space_README.md", "README.md"), ("deploy/Dockerfile.space", "Dockerfile"),
+                     ("evals/corpus.py", "evals/corpus.py")]:
         api.upload_file(path_or_fileobj=str(ROOT / src), path_in_repo=dst, repo_id=repo_id, repo_type="space")
 
     # The package (no caches, no data).
