@@ -1,10 +1,13 @@
 # ReportLens
 
+[![Live demo](https://img.shields.io/badge/demo-live-brightgreen.svg)](https://sarf14-reportlens-app-xknetz.streamlit.app/)
 [![CI](https://github.com/sarf14/reportlens/actions/workflows/ci.yml/badge.svg)](https://github.com/sarf14/reportlens/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 **Ask questions about Indian listed companies and get answers cited to the exact page of their annual reports.**
+
+**🚀 Live demo:** https://sarf14-reportlens-app-xknetz.streamlit.app/ — the Search tab (hybrid retrieval with page citations) runs on a synthetic corpus, no key needed.
 
 > *"How did Tata Motors' total borrowings change from FY2023 to FY2025, and what did management say about it?"*
 >
