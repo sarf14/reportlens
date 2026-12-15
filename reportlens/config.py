@@ -1,8 +1,36 @@
-"""Settings from environment variables."""
+"""Settings from environment variables (with automatic .env loading)."""
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
+
+_DOTENV_LOADED = False
+
+
+def _load_dotenv() -> None:
+    """Load a .env from the working dir (or a parent) into the environment, once.
+
+    So `uvicorn reportlens.server:app` / `python -m reportlens.cli ...` just work without a
+    manual `source .env`. Existing environment variables win (os.environ.setdefault)."""
+    global _DOTENV_LOADED
+    if _DOTENV_LOADED:
+        return
+    _DOTENV_LOADED = True
+    cwd = Path.cwd()
+    for d in (cwd, *cwd.parents):
+        f = d / ".env"
+        if f.exists():
+            try:
+                for line in f.read_text(encoding="utf-8").splitlines():
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    key, val = line.split("=", 1)
+                    os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
+            except OSError:
+                pass
+            return
 
 
 def _env(name: str, default: str = "") -> str:
@@ -32,4 +60,5 @@ class Settings:
 
 
 def get_settings() -> Settings:
+    _load_dotenv()
     return Settings()
