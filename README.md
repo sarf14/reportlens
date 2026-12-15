@@ -120,8 +120,22 @@ streamlit run app.py                       # web UI: Search explorer (no key) + 
 
 The Streamlit app has a **Search** tab (the live hybrid retriever — ranked chunks
 with page citations, fusion scores and which retriever found each one; works with
-no API key against the built-in demo corpus) and an **Ask** tab that runs the full
-agent once `LLM_API_KEY` is set.
+no API key against the built-in demo corpus), an **Ask** tab that runs the full
+agent once `LLM_API_KEY` is set, and an **Upload** tab to ingest your own PDF at runtime.
+
+### Custom web UI (React / Next.js)
+
+A bespoke frontend lives in [`frontend/`](frontend/) and talks to a fuller JSON API
+([`reportlens/server.py`](reportlens/server.py): `/search`, `/ask`, `/upload`, `/documents`, with CORS):
+
+```bash
+uvicorn reportlens.server:app --port 8000     # backend (loads the demo corpus by default)
+cd frontend && npm install && npm run dev      # http://localhost:3000
+```
+
+Hero with metric badges, a drag-and-drop PDF uploader, a Search view with result cards, and an
+Ask view rendering the agent's claims, citations, calculator math, confidence and trace. The
+frontend deploys free to Vercel; the heavy Python backend runs separately (see `frontend/README.md`).
 
 **Docker**: build the index first, then `docker build -t reportlens . && docker run -p 8000:8000 --env-file .env reportlens`.
 
@@ -207,8 +221,9 @@ reportlens/
   tools/       calculator.py
   agent.py     LangGraph graph: research → tools → answer → verify
   verify.py    citation and number checks
-  api.py, cli.py, factory.py, config.py, schemas.py
-app.py         Streamlit UI (Search explorer + agent Ask tab)
+  api.py, server.py (full JSON API for the web UI), cli.py, factory.py, config.py, schemas.py
+app.py         Streamlit UI (Search + Ask + Upload)
+frontend/      Next.js + TypeScript + Tailwind custom web UI
 scripts/       demo.py (zero-setup offline walkthrough)
 evals/         corpus.py (labeled synthetic corpus), retrieval_eval.py (ablation), run_evals.py (end-to-end)
 tests/
