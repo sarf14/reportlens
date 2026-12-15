@@ -88,7 +88,7 @@ export default function Home() {
             </button>
           ))}
         </div>
-        {tab === "search" ? <SearchView /> : <AskView llmReady={!!health?.llm} />}
+        {tab === "search" ? <SearchView /> : <AskView llmReady={!!health?.llm} documents={docs?.documents} />}
       </Card>
 
       <footer className="mt-10 text-center text-xs text-slate-400">

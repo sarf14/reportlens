@@ -1,16 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, type AskResponse } from "@/lib/api";
 import { Badge, Card, Spinner } from "./ui";
 
 const CONF: Record<string, "emerald" | "amber" | "rose"> = { high: "emerald", medium: "amber", low: "rose" };
 
-export function AskView({ llmReady }: { llmReady: boolean }) {
-  const [q, setQ] = useState("How did the company's revenue from operations change year on year?");
+export function AskView({ llmReady, documents }: { llmReady: boolean; documents?: Record<string, string[]> }) {
+  const firstCompany = documents ? Object.keys(documents)[0] : undefined;
+  const suggested = firstCompany
+    ? `How did ${firstCompany}'s revenue from operations change year on year?`
+    : "How did the company's revenue from operations change year on year?";
+  const [q, setQ] = useState(suggested);
+  const [touched, setTouched] = useState(false);
   const [out, setOut] = useState<AskResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // Once the loaded documents are known, suggest a question naming a real company
+  // (unless the user has already edited the box).
+  useEffect(() => {
+    if (!touched) setQ(suggested);
+  }, [suggested, touched]);
 
   async function run() {
     if (!q.trim()) return;
@@ -41,7 +52,7 @@ export function AskView({ llmReady }: { llmReady: boolean }) {
     <div className="space-y-4">
       <textarea
         value={q}
-        onChange={(e) => setQ(e.target.value)}
+        onChange={(e) => { setTouched(true); setQ(e.target.value); }}
         rows={2}
         placeholder="Ask a question about the loaded reports…"
         className="w-full resize-y rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
